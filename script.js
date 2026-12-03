@@ -186,6 +186,20 @@ function drawTunnel(offset = 0) {
   for (let x = -(offset % spacing); x < w + spacing; x += spacing) {
     ctx.fillRect(x, 0, 3, h);
   }
+
+  if (game.level === 2) drawLaneWarnings();
+}
+
+function drawLaneWarnings() {
+  const threats = [...obstacles, ...hazards].filter(threat =>
+    threat.x > canvas.clientWidth * 0.62 && threat.x < canvas.clientWidth * 0.92
+  );
+  if (!threats.length) return;
+  const pulse = 0.55 + Math.sin(performance.now() * 0.008) * 0.25;
+  ctx.save();
+  ctx.fillStyle = `rgba(255, 79, 163, ${pulse * 0.18})`;
+  for (const threat of threats) ctx.fillRect(0, laneCenters()[threat.lane] - canvas.clientHeight * 0.11, canvas.clientWidth, canvas.clientHeight * 0.22);
+  ctx.restore();
 }
 
 function spawnObstacle(lane) {
@@ -400,6 +414,31 @@ function updateObstacles(dt) {
   }
 }
 
+function checkHazardCollisions() {
+  for (const hazard of hazards) {
+    const playerRect = {
+      left: player.x - player.width * 0.38,
+      right: player.x + player.width * 0.38,
+      top: player.y + player.height * 0.12,
+      bottom: player.y + player.height * 0.88
+    };
+    const overlap =
+      playerRect.right > hazard.x &&
+      playerRect.left < hazard.x + hazard.width &&
+      playerRect.bottom > hazard.y &&
+      playerRect.top < hazard.y + hazard.height;
+    if (overlap) endGame();
+  }
+
+  for (const hazard of hazards) {
+    if (!hazard.passed && hazard.x + hazard.width < player.x - player.width / 2) {
+      hazard.passed = true;
+      game.score += 125;
+      updateHud();
+    }
+  }
+}
+
 function switchLane(lane) {
   if (lane < 0 || lane > 1) return;
   if (player.lane === lane) return;
@@ -459,7 +498,10 @@ function gameLoop(timestamp) {
       game.obstacleTimer = 1.45 - difficulty * 0.55 + Math.random() * 0.35;
     }
     updateObstacles(dt);
-    if (game.level === 2) updateMovingHazards(dt);
+    if (game.level === 2) {
+      updateMovingHazards(dt);
+      checkHazardCollisions();
+    }
     if (game.elapsed >= game.levelDuration) completeLevel();
   } else if (game.state === "tutorial" && game.tutorialStep === 1) {
     game.tunnelOffset += dt * 180;

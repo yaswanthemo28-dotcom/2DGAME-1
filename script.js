@@ -440,7 +440,15 @@ ui.primary.addEventListener("click", () => {
   }
 });
 ui.secondary.addEventListener("click", () => {
-  startPlaying(true);
+  if (game.state === "tutorial") {
+    startTutorial();
+  } else if (game.state === "levelcompleted") {
+    return;
+  } else if (game.state === "gameover") {
+    startTutorial();
+  } else {
+    startPlaying(true);
+  }
 });
 
 resizeCanvas();

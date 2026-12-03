@@ -233,6 +233,14 @@ function switchLane(lane) {
   player.lane = lane;
   player.targetY = laneCenters()[lane] - player.height / 2;
   player.pulse = 1;
+  if (game.state === "tutorial" && game.tutorialStep === 0) {
+    game.tutorialStep = 1;
+    obstacles.length = 0;
+    spawnObstacle(lane === 0 ? 1 : 0);
+    ui.overlay.classList.remove("visible");
+    ui.kicker.textContent = "TUTORIAL // STEP 2";
+    ui.status.textContent = "SWITCH COMPLETE // DODGE THE BARRIER";
+  }
 }
 
 window.addEventListener("keydown", (event) => {
@@ -282,18 +290,70 @@ function startLoop() {
   requestAnimationFrame(gameLoop);
 }
 
+function showTutorialStep() {
+  ui.overlay.classList.add("visible");
+  ui.controls.style.display = "flex";
+  ui.secondary.style.display = "block";
+  ui.secondary.textContent = "SKIP TUTORIAL";
+  if (game.tutorialStep === 0) {
+    ui.kicker.textContent = "TUTORIAL // STEP 1";
+    ui.title.textContent = "TWO LANES";
+    ui.text.textContent = "Press UP/W or DOWN/S to move between the upper and lower lanes.";
+    ui.primary.textContent = "PRACTICE SWITCH";
+  } else {
+    ui.kicker.textContent = "TUTORIAL // STEP 2";
+    ui.title.textContent = "AVOID THE BARRIER";
+    ui.text.textContent = "An orange barrier is approaching. Switch away from its lane.";
+    ui.primary.textContent = "CONTINUE";
+    obstacles.length = 0;
+    spawnObstacle(player.lane === 0 ? 1 : 0);
+  }
+}
+
+function startTutorial() {
+  resetRun();
+  game.state = "tutorial";
+  game.tutorialStep = 0;
+  game.tutorialPassed = false;
+  showTutorialStep();
+  startLoop();
+}
+
+function startPlaying(skipTutorial = false) {
+  resetRun();
+  game.state = "playing";
+  ui.overlay.classList.remove("visible");
+  ui.status.textContent = "LEVEL 1 // ACTIVE";
+  startLoop();
+}
+
+function resetRun() {
+  obstacles.length = 0;
+  game.score = 0;
+  game.elapsed = 0;
+  game.obstacleTimer = 1.7;
+  game.obstacleSpeed = 210;
+  game.tunnelOffset = 0;
+  player.lane = 0;
+  player.y = laneCenters()[0] - player.height / 2;
+  player.targetY = player.y;
+  updateHud();
+}
+
 window.addEventListener("resize", resizeCanvas);
 ui.primary.addEventListener("click", () => {
-  ui.overlay.classList.remove("visible");
-  game.state = "playing";
-  ui.status.textContent = "LEVEL 1 // ACTIVE";
-  startLoop();
+  if (game.state === "menu") {
+    startTutorial();
+  } else if (game.state === "tutorial" && game.tutorialStep === 0) {
+    ui.overlay.classList.remove("visible");
+  } else if (game.state === "tutorial" && game.tutorialPassed) {
+    startPlaying(true);
+  } else {
+    startPlaying(true);
+  }
 });
 ui.secondary.addEventListener("click", () => {
-  ui.overlay.classList.remove("visible");
-  game.state = "playing";
-  ui.status.textContent = "LEVEL 1 // ACTIVE";
-  startLoop();
+  startPlaying(true);
 });
 
 resizeCanvas();

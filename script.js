@@ -410,8 +410,13 @@ function completeLevel() {
     ? `Final score: ${formatScore(game.score)} // Level 2 is now unlocked.`
     : `Final score: ${formatScore(game.score)} // Dual Lane Survival cleared.`;
   ui.controls.style.display = "none";
-  ui.primary.textContent = `REPLAY LEVEL ${game.level}`;
-  ui.secondary.textContent = "LEVEL SELECTION";
+  if (game.level === 1) {
+    ui.primary.textContent = "PLAY LEVEL 2";
+    ui.secondary.textContent = "REPLAY LEVEL 1";
+  } else {
+    ui.primary.textContent = "REPLAY LEVEL 2";
+    ui.secondary.textContent = "LEVEL SELECTION";
+  }
   ui.secondary.style.display = "block";
   ui.status.textContent = `LEVEL ${game.level} COMPLETE`;
 }
@@ -645,7 +650,7 @@ function startPlaying(skipTutorial = false) {
   resetRun(game.level);
   game.state = "playing";
   ui.overlay.classList.remove("visible");
-  ui.status.textContent = "LEVEL 1 // ACTIVE";
+  ui.status.textContent = `LEVEL ${game.level} // ACTIVE`;
   startLoop();
 }
 
@@ -689,6 +694,24 @@ function showLevelSelection() {
   ui.status.textContent = "LEVEL SELECTION";
 }
 
+function showMainMenu() {
+  game.state = "menu";
+  game.level = 1;
+  obstacles.length = 0;
+  hazards.length = 0;
+  particles.length = 0;
+  ui.overlay.classList.add("visible");
+  ui.kicker.textContent = "PARALLEL TUNNEL";
+  ui.title.textContent = "LANE SURVIVAL";
+  ui.text.textContent = "Switch lanes. Dodge barriers. Unlock the advanced tunnel.";
+  ui.controls.style.display = "flex";
+  ui.primary.textContent = "START LEVEL 1";
+  ui.secondary.textContent = "LEVEL SELECTION";
+  ui.secondary.style.display = "block";
+  ui.status.textContent = "SYSTEM READY";
+  updateHud();
+}
+
 function resetRun(level = game.level) {
   obstacles.length = 0;
   hazards.length = 0;
@@ -721,6 +744,8 @@ ui.primary.addEventListener("click", () => {
     game.state = "playing";
     ui.overlay.classList.remove("visible");
     ui.status.textContent = "LEVEL 2 // ACTIVE";
+  } else if (game.state === "levelcompleted" && game.level === 1) {
+    startLevel(2);
   } else if (game.state === "levelcompleted") {
     startLevel(game.level);
   } else if (game.state === "gameover") {
@@ -734,10 +759,14 @@ ui.primary.addEventListener("click", () => {
   }
 });
 ui.secondary.addEventListener("click", () => {
-  if (game.state === "levelselection") {
+  if (game.state === "menu") {
+    showLevelSelection();
+  } else if (game.state === "levelselection") {
     if (game.level2Unlocked) startLevel(2);
   } else if (game.state === "tutorial") {
     startTutorial();
+  } else if (game.state === "levelcompleted" && game.level === 1) {
+    startLevel(1);
   } else if (game.state === "levelcompleted") {
     showLevelSelection();
   } else if (game.state === "gameover") {

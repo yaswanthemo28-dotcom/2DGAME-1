@@ -32,7 +32,12 @@ const game = {
   tutorialPassed: false,
   avoidedTutorialObstacle: false,
   scoreMilestone: 0,
-  lastSpawnLane: -1
+  lastSpawnLane: -1,
+  level2Unlocked: false,
+  level2Complete: false,
+  level1Complete: false,
+  switchCooldown: 0,
+  muted: false
 };
 
 const player = {
@@ -47,9 +52,14 @@ const player = {
 };
 
 const obstacles = [];
+const hazards = [];
+const particles = [];
 
 try {
   game.highScore = Number(localStorage.getItem("parallelTunnelHighScore")) || 0;
+  game.level1Complete = localStorage.getItem("parallelTunnelLevel1Complete") === "true";
+  game.level2Complete = localStorage.getItem("parallelTunnelLevel2Complete") === "true";
+  game.level2Unlocked = game.level1Complete;
 } catch (_) {
   game.highScore = 0;
 }
@@ -200,6 +210,30 @@ function spawnObstacle(lane) {
     height,
     passed: false
   });
+}
+
+function spawnLevel2Pattern() {
+  const elapsed = game.elapsed;
+  const roll = Math.random();
+
+  if (elapsed > 12 && roll < 0.34) {
+    const lane = Math.random() < 0.5 ? 0 : 1;
+    spawnObstacle(lane);
+    if (lane === 0) spawnObstacle(1);
+    else spawnObstacle(0);
+  } else if (elapsed > 22 && roll < 0.58) {
+    spawnObstacle(0);
+    window.setTimeout(() => {
+      if (game.state === "playing" && game.level === 2) spawnObstacle(1);
+    }, 180);
+  } else if (roll < 0.82) {
+    const lane = 1 - game.lastSpawnLane;
+    spawnObstacle(lane);
+  } else {
+    spawnObstacle(Math.random() < 0.5 ? 0 : 1);
+  }
+
+  if (elapsed > 8 && Math.random() < 0.38) spawnMovingHazard();
 }
 
 function drawObstacle(obstacle) {

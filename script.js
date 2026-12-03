@@ -260,6 +260,59 @@ function drawObstacle(obstacle) {
   ctx.restore();
 }
 
+function spawnMovingHazard() {
+  const h = canvas.clientHeight;
+  const w = canvas.clientWidth;
+  const lane = Math.random() < 0.5 ? 0 : 1;
+  const type = Math.random() < 0.5 ? "orb" : "scanner";
+  const size = type === "orb" ? h * 0.075 : h * 0.055;
+  hazards.push({
+    lane,
+    type,
+    x: w + 80,
+    y: laneCenters()[lane] - size / 2,
+    baseY: laneCenters()[lane] - size / 2,
+    width: size,
+    height: size,
+    phase: Math.random() * Math.PI * 2,
+    speed: 260 + Math.random() * 55,
+    passed: false
+  });
+}
+
+function drawMovingHazard(hazard) {
+  ctx.save();
+  ctx.translate(hazard.x + hazard.width / 2, hazard.y + hazard.height / 2);
+  ctx.rotate(hazard.phase);
+  ctx.shadowColor = hazard.type === "orb" ? "#7c6cff" : "#55ffd8";
+  ctx.shadowBlur = 18;
+  ctx.fillStyle = hazard.type === "orb" ? "#8d7cff" : "#55ffd8";
+  if (hazard.type === "orb") {
+    ctx.beginPath();
+    ctx.arc(0, 0, hazard.width / 2, 0, Math.PI * 2);
+    ctx.fill();
+  } else {
+    ctx.fillRect(-hazard.width / 2, -hazard.height * 0.3, hazard.width, hazard.height * 0.6);
+  }
+  ctx.restore();
+}
+
+function updateMovingHazards(dt) {
+  const h = canvas.clientHeight;
+  for (const hazard of hazards) {
+    hazard.x -= hazard.speed * dt;
+    if (hazard.type === "scanner") {
+      hazard.y = hazard.baseY + Math.sin(hazard.phase) * h * 0.09;
+      hazard.phase += dt * 3.4;
+    } else {
+      hazard.phase += dt * 2.2;
+    }
+  }
+  for (let i = hazards.length - 1; i >= 0; i--) {
+    if (hazards[i].x + hazards[i].width < 0) hazards.splice(i, 1);
+  }
+}
+
 function endGame() {
   if (game.state !== "playing") return;
   game.state = "gameover";
@@ -406,6 +459,7 @@ function gameLoop(timestamp) {
       game.obstacleTimer = 1.45 - difficulty * 0.55 + Math.random() * 0.35;
     }
     updateObstacles(dt);
+    if (game.level === 2) updateMovingHazards(dt);
     if (game.elapsed >= game.levelDuration) completeLevel();
   } else if (game.state === "tutorial" && game.tutorialStep === 1) {
     game.tunnelOffset += dt * 180;
@@ -414,6 +468,7 @@ function gameLoop(timestamp) {
   }
   drawTunnel(game.tunnelOffset);
   for (const obstacle of obstacles) drawObstacle(obstacle);
+  for (const hazard of hazards) drawMovingHazard(hazard);
   updatePlayer(dt);
   drawPlayer();
   requestAnimationFrame(gameLoop);

@@ -23,7 +23,14 @@ const game = {
   highScore: 0,
   lastTime: 0,
   loopRunning: false,
-  tunnelOffset: 0
+  tunnelOffset: 0,
+  elapsed: 0,
+  obstacleTimer: 1.4,
+  obstacleSpeed: 210,
+  levelDuration: 42,
+  tutorialStep: 0,
+  tutorialPassed: false,
+  avoidedTutorialObstacle: false
 };
 
 const player = {
@@ -36,6 +43,8 @@ const player = {
   runPhase: 0,
   pulse: 0
 };
+
+const obstacles = [];
 
 try {
   game.highScore = Number(localStorage.getItem("parallelTunnelHighScore")) || 0;
@@ -167,6 +176,57 @@ function drawTunnel(offset = 0) {
   }
 }
 
+function spawnObstacle(lane = Math.random() < 0.5 ? 0 : 1) {
+  const h = canvas.clientHeight;
+  const w = canvas.clientWidth;
+  const types = ["barrier", "gate"];
+  const type = types[Math.floor(Math.random() * types.length)];
+  const width = type === "gate" ? w * 0.09 : w * 0.065;
+  const height = h * (type === "gate" ? 0.23 : 0.18);
+  obstacles.push({
+    lane,
+    type,
+    x: w + 30,
+    y: laneCenters()[lane] - height / 2,
+    width,
+    height,
+    passed: false
+  });
+}
+
+function drawObstacle(obstacle) {
+  const x = obstacle.x;
+  const y = obstacle.y;
+  ctx.save();
+  ctx.shadowColor = obstacle.type === "gate" ? "#ff4fa3" : "#ff8a4f";
+  ctx.shadowBlur = 16;
+
+  if (obstacle.type === "gate") {
+    ctx.fillStyle = "#ff4fa3";
+    ctx.fillRect(x, y, obstacle.width, obstacle.height);
+    ctx.fillStyle = "#4a1732";
+    ctx.fillRect(x + obstacle.width * 0.18, y + obstacle.height * 0.18, obstacle.width * 0.64, obstacle.height * 0.64);
+  } else {
+    ctx.fillStyle = "#ffb14f";
+    ctx.beginPath();
+    ctx.roundRect(x, y, obstacle.width, obstacle.height, 8);
+    ctx.fill();
+    ctx.fillStyle = "#7a351e";
+    ctx.fillRect(x + obstacle.width * 0.2, y + obstacle.height * 0.18, obstacle.width * 0.16, obstacle.height * 0.64);
+    ctx.fillRect(x + obstacle.width * 0.64, y + obstacle.height * 0.18, obstacle.width * 0.16, obstacle.height * 0.64);
+  }
+  ctx.restore();
+}
+
+function updateObstacles(dt) {
+  for (const obstacle of obstacles) {
+    obstacle.x -= game.obstacleSpeed * dt;
+  }
+  for (let i = obstacles.length - 1; i >= 0; i--) {
+    if (obstacles[i].x + obstacles[i].width < 0) obstacles.splice(i, 1);
+  }
+}
+
 function switchLane(lane) {
   if (lane < 0 || lane > 1) return;
   if (player.lane === lane) return;
@@ -198,8 +258,18 @@ function gameLoop(timestamp) {
 
   if (game.state === "playing") {
     game.tunnelOffset += dt * 180;
+    game.elapsed += dt;
+    game.obstacleTimer -= dt;
+    game.obstacleSpeed = 210 + Math.min(150, game.elapsed * 3.8);
+    if (game.obstacleTimer <= 0) {
+      spawnObstacle();
+      const difficulty = Math.min(game.elapsed / game.levelDuration, 1);
+      game.obstacleTimer = 1.45 - difficulty * 0.55 + Math.random() * 0.35;
+    }
+    updateObstacles(dt);
   }
   drawTunnel(game.tunnelOffset);
+  for (const obstacle of obstacles) drawObstacle(obstacle);
   updatePlayer(dt);
   drawPlayer();
   requestAnimationFrame(gameLoop);

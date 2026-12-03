@@ -22,7 +22,8 @@ const game = {
   score: 0,
   highScore: 0,
   lastTime: 0,
-  loopRunning: false
+  loopRunning: false,
+  tunnelOffset: 0
 };
 
 const player = {
@@ -155,16 +156,61 @@ function drawTunnel(offset = 0) {
   }
 }
 
+function switchLane(lane) {
+  if (lane < 0 || lane > 1) return;
+  if (player.lane === lane) return;
+  player.lane = lane;
+  player.targetY = laneCenters()[lane] - player.height / 2;
+}
+
+window.addEventListener("keydown", (event) => {
+  if (!["ArrowUp", "ArrowDown", "w", "W", "s", "S"].includes(event.key)) return;
+  event.preventDefault();
+  if (event.repeat) return;
+  if (event.key === "ArrowUp" || event.key === "w" || event.key === "W") switchLane(0);
+  if (event.key === "ArrowDown" || event.key === "s" || event.key === "S") switchLane(1);
+});
+
+function updatePlayer(dt) {
+  const difference = player.targetY - player.y;
+  player.y += difference * Math.min(1, dt * 14);
+  if (Math.abs(difference) < 0.5) player.y = player.targetY;
+  player.runPhase += dt * 11;
+}
+
+function gameLoop(timestamp) {
+  if (!game.loopRunning) return;
+  const dt = game.lastTime ? Math.min((timestamp - game.lastTime) / 1000, 0.034) : 0;
+  game.lastTime = timestamp;
+
+  if (game.state === "playing") {
+    game.tunnelOffset += dt * 180;
+  }
+  drawTunnel(game.tunnelOffset);
+  updatePlayer(dt);
+  drawPlayer();
+  requestAnimationFrame(gameLoop);
+}
+
+function startLoop() {
+  if (game.loopRunning) return;
+  game.loopRunning = true;
+  game.lastTime = 0;
+  requestAnimationFrame(gameLoop);
+}
+
 window.addEventListener("resize", resizeCanvas);
 ui.primary.addEventListener("click", () => {
   ui.overlay.classList.remove("visible");
   game.state = "playing";
   ui.status.textContent = "LEVEL 1 // ACTIVE";
+  startLoop();
 });
 ui.secondary.addEventListener("click", () => {
   ui.overlay.classList.remove("visible");
   game.state = "playing";
   ui.status.textContent = "LEVEL 1 // ACTIVE";
+  startLoop();
 });
 
 resizeCanvas();

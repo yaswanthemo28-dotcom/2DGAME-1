@@ -218,9 +218,66 @@ function drawObstacle(obstacle) {
   ctx.restore();
 }
 
+function endGame() {
+  if (game.state !== "playing") return;
+  game.state = "gameover";
+  ui.overlay.classList.add("visible");
+  ui.kicker.textContent = "RUN TERMINATED";
+  ui.title.textContent = "COLLISION";
+  ui.text.textContent = `Score: ${formatScore(game.score)} // Avoid the next barrier by switching lanes.`;
+  ui.controls.style.display = "none";
+  ui.primary.textContent = "RESTART LEVEL 1";
+  ui.secondary.textContent = "MAIN MENU";
+  ui.secondary.style.display = "block";
+  ui.status.textContent = "COLLISION // RUN ENDED";
+}
+
+function completeTutorial() {
+  ui.overlay.classList.add("visible");
+  ui.kicker.textContent = "TUTORIAL // COMPLETE";
+  ui.title.textContent = "SYSTEM READY";
+  ui.text.textContent = "You can switch lanes and avoid obstacles. Level 1 is now unlocked.";
+  ui.controls.style.display = "none";
+  ui.primary.textContent = "START LEVEL 1";
+  ui.secondary.textContent = "REPLAY TUTORIAL";
+  ui.secondary.style.display = "block";
+  ui.status.textContent = "TUTORIAL COMPLETE";
+}
+
 function updateObstacles(dt) {
   for (const obstacle of obstacles) {
     obstacle.x -= game.obstacleSpeed * dt;
+
+    if (!obstacle.passed && obstacle.x + obstacle.width < player.x - player.width / 2) {
+      obstacle.passed = true;
+      if (obstacle.lane !== player.lane) {
+        game.score += 100;
+        if (game.score > game.highScore) {
+          game.highScore = game.score;
+          try { localStorage.setItem("parallelTunnelHighScore", String(game.highScore)); } catch (_) {}
+        }
+        updateHud();
+        if (game.state === "tutorial" && game.tutorialStep === 1) {
+          game.tutorialPassed = true;
+          game.tutorialStep = 2;
+          completeTutorial();
+        }
+      }
+    }
+
+    const playerLeft = player.x - player.width * 0.38;
+    const playerRight = player.x + player.width * 0.38;
+    const playerTop = player.y + player.height * 0.12;
+    const playerBottom = player.y + player.height * 0.88;
+    const obstacleRight = obstacle.x + obstacle.width;
+    const obstacleBottom = obstacle.y + obstacle.height;
+    const overlap =
+      playerRight > obstacle.x &&
+      playerLeft < obstacleRight &&
+      playerBottom > obstacle.y &&
+      playerTop < obstacleBottom &&
+      obstacle.lane === player.lane;
+    if (overlap) endGame();
   }
   for (let i = obstacles.length - 1; i >= 0; i--) {
     if (obstacles[i].x + obstacles[i].width < 0) obstacles.splice(i, 1);
@@ -344,6 +401,8 @@ window.addEventListener("resize", resizeCanvas);
 ui.primary.addEventListener("click", () => {
   if (game.state === "menu") {
     startTutorial();
+  } else if (game.state === "gameover") {
+    startPlaying(true);
   } else if (game.state === "tutorial" && game.tutorialStep === 0) {
     ui.overlay.classList.remove("visible");
   } else if (game.state === "tutorial" && game.tutorialPassed) {

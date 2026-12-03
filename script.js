@@ -30,7 +30,8 @@ const game = {
   levelDuration: 42,
   tutorialStep: 0,
   tutorialPassed: false,
-  avoidedTutorialObstacle: false
+  avoidedTutorialObstacle: false,
+  scoreMilestone: 0
 };
 
 const player = {
@@ -350,6 +351,11 @@ function gameLoop(timestamp) {
       game.highScore = Math.floor(game.score);
       try { localStorage.setItem("parallelTunnelHighScore", String(game.highScore)); } catch (_) {}
     }
+    const milestone = Math.floor(game.score / 500);
+    if (milestone > game.scoreMilestone) {
+      game.scoreMilestone = milestone;
+      ui.status.textContent = `SURVIVAL BONUS // ${formatScore(game.score)}`;
+    }
     updateHud();
     game.obstacleTimer -= dt;
     game.obstacleSpeed = 210 + Math.min(150, game.elapsed * 3.8);
@@ -419,6 +425,7 @@ function resetRun() {
   game.obstacleTimer = 1.7;
   game.obstacleSpeed = 210;
   game.tunnelOffset = 0;
+  game.scoreMilestone = 0;
   player.lane = 0;
   player.y = laneCenters()[0] - player.height / 2;
   player.targetY = player.y;

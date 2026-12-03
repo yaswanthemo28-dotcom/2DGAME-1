@@ -56,6 +56,7 @@ function resizeCanvas() {
   canvas.width = Math.round(rect.width * ratio);
   canvas.height = Math.round(rect.height * ratio);
   ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+  syncPlayerToSize();
 }
 
 function drawLoading() {
@@ -109,6 +110,49 @@ function drawPlayer() {
   ctx.fillStyle = "#ff4fa3";
   ctx.fillRect(x - player.width * 0.38, y + player.height * 0.1, player.width * 0.76, 5);
   ctx.restore();
+}
+
+function drawTunnel(offset = 0) {
+  const w = canvas.clientWidth;
+  const h = canvas.clientHeight;
+  ctx.clearRect(0, 0, w, h);
+
+  const bg = ctx.createLinearGradient(0, 0, w, h);
+  bg.addColorStop(0, "#080d22");
+  bg.addColorStop(0.5, "#111735");
+  bg.addColorStop(1, "#060815");
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, w, h);
+
+  const divider = h / 2;
+  ctx.fillStyle = "rgba(101, 247, 255, 0.08)";
+  ctx.fillRect(0, 0, w, divider - h * 0.04);
+  ctx.fillStyle = "rgba(255, 79, 163, 0.035)";
+  ctx.fillRect(0, divider + h * 0.04, w, divider - h * 0.04);
+
+  ctx.strokeStyle = "rgba(101, 247, 255, 0.16)";
+  ctx.lineWidth = 2;
+  ctx.setLineDash([18, 14]);
+  ctx.beginPath();
+  ctx.moveTo(0, divider);
+  ctx.lineTo(w, divider);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  ctx.strokeStyle = "rgba(101, 247, 255, 0.28)";
+  ctx.lineWidth = 3;
+  for (let y = h * 0.08; y < h; y += h * 0.24) {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(w, y);
+    ctx.stroke();
+  }
+
+  const spacing = w * 0.16;
+  ctx.fillStyle = "rgba(101, 247, 255, 0.12)";
+  for (let x = -(offset % spacing); x < w + spacing; x += spacing) {
+    ctx.fillRect(x, 0, 3, h);
+  }
 }
 
 window.addEventListener("resize", resizeCanvas);

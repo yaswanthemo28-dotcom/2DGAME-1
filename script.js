@@ -83,7 +83,8 @@ function playTone(kind) {
 }
 
 try {
-  game.highScore = Number(localStorage.getItem("parallelTunnelHighScore")) || 0;
+  const savedHighScore = Number(localStorage.getItem("parallelTunnelHighScore"));
+  game.highScore = Number.isFinite(savedHighScore) && savedHighScore >= 0 ? Math.floor(savedHighScore) : 0;
   game.level1Complete = localStorage.getItem("parallelTunnelLevel1Complete") === "true";
   game.level2Complete = localStorage.getItem("parallelTunnelLevel2Complete") === "true";
   game.level2Unlocked = game.level1Complete;
@@ -269,10 +270,9 @@ function spawnLevel2Pattern() {
     if (lane === 0) spawnObstacle(1);
     else spawnObstacle(0);
   } else if (elapsed > 22 && roll < 0.58) {
-    spawnObstacle(0);
-    window.setTimeout(() => {
-      if (game.state === "playing" && game.level === 2) spawnObstacle(1);
-    }, 180);
+    const firstLane = game.lastSpawnLane === 0 ? 1 : 0;
+    spawnObstacle(firstLane);
+    spawnObstacle(1 - firstLane);
   } else if (roll < 0.82) {
     const lane = 1 - game.lastSpawnLane;
     spawnObstacle(lane);
@@ -700,6 +700,7 @@ function resetRun(level = game.level) {
   game.tunnelOffset = 0;
   game.scoreMilestone = 0;
   game.lastSpawnLane = -1;
+  game.switchCooldown = 0;
   player.lane = 0;
   player.y = laneCenters()[0] - player.height / 2;
   player.targetY = player.y;

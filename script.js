@@ -33,7 +33,8 @@ const player = {
   targetY: 0,
   width: 58,
   height: 82,
-  runPhase: 0
+  runPhase: 0,
+  pulse: 0
 };
 
 try {
@@ -94,6 +95,16 @@ function drawPlayer() {
   const bob = Math.sin(player.runPhase) * 2;
   const x = player.x;
   const y = player.y + bob;
+
+  if (player.pulse > 0) {
+    ctx.save();
+    ctx.strokeStyle = `rgba(101, 247, 255, ${player.pulse * 0.7})`;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(x, y + player.height / 2, player.width * (0.7 + player.pulse * 0.55), player.height * 0.55, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
 
   ctx.save();
   ctx.shadowColor = "#65f7ff";
@@ -161,6 +172,7 @@ function switchLane(lane) {
   if (player.lane === lane) return;
   player.lane = lane;
   player.targetY = laneCenters()[lane] - player.height / 2;
+  player.pulse = 1;
 }
 
 window.addEventListener("keydown", (event) => {
@@ -176,6 +188,7 @@ function updatePlayer(dt) {
   player.y += difference * Math.min(1, dt * 14);
   if (Math.abs(difference) < 0.5) player.y = player.targetY;
   player.runPhase += dt * 11;
+  player.pulse = Math.max(0, player.pulse - dt * 2.8);
 }
 
 function gameLoop(timestamp) {

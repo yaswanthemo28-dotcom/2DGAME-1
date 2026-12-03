@@ -57,6 +57,30 @@ const player = {
 const obstacles = [];
 const hazards = [];
 const particles = [];
+let audioContext = null;
+
+function playTone(kind) {
+  if (game.muted) return;
+  try {
+    audioContext ||= new (window.AudioContext || window.webkitAudioContext)();
+    const oscillator = audioContext.createOscillator();
+    const gain = audioContext.createGain();
+    const settings = {
+      switch: [380, 0.04, "sine"],
+      pass: [620, 0.06, "triangle"],
+      collision: [110, 0.18, "sawtooth"],
+      complete: [880, 0.28, "triangle"]
+    }[kind] || [440, 0.05, "sine"];
+    oscillator.type = settings[2];
+    oscillator.frequency.setValueAtTime(settings[0], audioContext.currentTime);
+    gain.gain.setValueAtTime(0.035, audioContext.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioContext.currentTime + settings[1]);
+    oscillator.connect(gain);
+    gain.connect(audioContext.destination);
+    oscillator.start();
+    oscillator.stop(audioContext.currentTime + settings[1]);
+  } catch (_) {}
+}
 
 try {
   game.highScore = Number(localStorage.getItem("parallelTunnelHighScore")) || 0;
@@ -339,6 +363,7 @@ function updateMovingHazards(dt) {
 function endGame() {
   if (game.state !== "playing") return;
   game.state = "gameover";
+  playTone("collision");
   for (let i = 0; i < 18; i++) {
     particles.push({
       x: player.x,
@@ -364,6 +389,7 @@ function completeLevel() {
   if (game.state !== "playing") return;
   game.state = "levelcompleted";
   game.score = Math.floor(game.score);
+  playTone("complete");
   if (game.score > game.highScore) game.highScore = game.score;
   if (game.level === 1) {
     game.level1Complete = true;
@@ -410,6 +436,7 @@ function updateObstacles(dt) {
       obstacle.passed = true;
       if (obstacle.lane !== player.lane) {
         game.score += 100;
+        playTone("pass");
         if (game.score > game.highScore) {
           game.highScore = game.score;
           try { localStorage.setItem("parallelTunnelHighScore", String(game.highScore)); } catch (_) {}
@@ -483,6 +510,7 @@ function checkHazardCollisions() {
     if (!hazard.passed && hazard.x + hazard.width < player.x - player.width / 2) {
       hazard.passed = true;
       game.score += 125;
+      playTone("pass");
       updateHud();
     }
   }
@@ -496,6 +524,7 @@ function switchLane(lane) {
   player.targetY = laneCenters()[lane] - player.height / 2;
   player.pulse = 1;
   game.switchCooldown = 0.06;
+  playTone("switch");
   if (game.state === "tutorial" && game.tutorialStep === 0) {
     game.tutorialStep = 1;
     obstacles.length = 0;

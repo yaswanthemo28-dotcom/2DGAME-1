@@ -373,6 +373,10 @@ function gameLoop(timestamp) {
     }
     updateObstacles(dt);
     if (game.elapsed >= game.levelDuration) completeLevel();
+  } else if (game.state === "tutorial" && game.tutorialStep === 1) {
+    game.tunnelOffset += dt * 180;
+    game.obstacleSpeed = 210;
+    updateObstacles(dt);
   }
   drawTunnel(game.tunnelOffset);
   for (const obstacle of obstacles) drawObstacle(obstacle);

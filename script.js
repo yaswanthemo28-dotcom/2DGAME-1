@@ -31,7 +31,8 @@ const game = {
   tutorialStep: 0,
   tutorialPassed: false,
   avoidedTutorialObstacle: false,
-  scoreMilestone: 0
+  scoreMilestone: 0,
+  lastSpawnLane: -1
 };
 
 const player = {
@@ -177,7 +178,13 @@ function drawTunnel(offset = 0) {
   }
 }
 
-function spawnObstacle(lane = Math.random() < 0.5 ? 0 : 1) {
+function spawnObstacle(lane) {
+  if (lane === undefined) {
+    lane = Math.random() < 0.62 && game.lastSpawnLane >= 0
+      ? 1 - game.lastSpawnLane
+      : (Math.random() < 0.5 ? 0 : 1);
+  }
+  game.lastSpawnLane = lane;
   const h = canvas.clientHeight;
   const w = canvas.clientWidth;
   const types = ["barrier", "gate"];
@@ -426,6 +433,7 @@ function resetRun() {
   game.obstacleSpeed = 210;
   game.tunnelOffset = 0;
   game.scoreMilestone = 0;
+  game.lastSpawnLane = -1;
   player.lane = 0;
   player.y = laneCenters()[0] - player.height / 2;
   player.targetY = player.y;

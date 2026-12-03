@@ -345,7 +345,7 @@ function endGame() {
   ui.title.textContent = "COLLISION";
   ui.text.textContent = `Score: ${formatScore(game.score)} // Avoid the next barrier by switching lanes.`;
   ui.controls.style.display = "none";
-  ui.primary.textContent = "RESTART LEVEL 1";
+  ui.primary.textContent = `RESTART LEVEL ${game.level}`;
   ui.secondary.textContent = "MAIN MENU";
   ui.secondary.style.display = "block";
   ui.status.textContent = "COLLISION // RUN ENDED";
@@ -356,20 +356,29 @@ function completeLevel() {
   game.state = "levelcompleted";
   game.score = Math.floor(game.score);
   if (game.score > game.highScore) game.highScore = game.score;
+  if (game.level === 1) {
+    game.level1Complete = true;
+    game.level2Unlocked = true;
+  } else {
+    game.level2Complete = true;
+  }
   try {
     localStorage.setItem("parallelTunnelHighScore", String(game.highScore));
-    localStorage.setItem("parallelTunnelLevel1Complete", "true");
+    if (game.level === 1) localStorage.setItem("parallelTunnelLevel1Complete", "true");
+    if (game.level === 2) localStorage.setItem("parallelTunnelLevel2Complete", "true");
   } catch (_) {}
   updateHud();
   ui.overlay.classList.add("visible");
-  ui.kicker.textContent = "LEVEL 1 // COMPLETE";
+  ui.kicker.textContent = `LEVEL ${game.level} // COMPLETE`;
   ui.title.textContent = "TUNNEL CLEARED";
-  ui.text.textContent = `Final score: ${formatScore(game.score)} // Level 2 is ready for the next development phase.`;
+  ui.text.textContent = game.level === 1
+    ? `Final score: ${formatScore(game.score)} // Level 2 is now unlocked.`
+    : `Final score: ${formatScore(game.score)} // Dual Lane Survival cleared.`;
   ui.controls.style.display = "none";
-  ui.primary.textContent = "REPLAY LEVEL 1";
-  ui.secondary.textContent = "LEVEL 2 // LOCKED";
+  ui.primary.textContent = `REPLAY LEVEL ${game.level}`;
+  ui.secondary.textContent = "LEVEL SELECTION";
   ui.secondary.style.display = "block";
-  ui.status.textContent = "LEVEL 1 COMPLETE // LEVEL 2 LOCKED";
+  ui.status.textContent = `LEVEL ${game.level} COMPLETE`;
 }
 
 function completeTutorial() {
@@ -527,9 +536,15 @@ function gameLoop(timestamp) {
     game.obstacleTimer -= dt;
     game.obstacleSpeed = 210 + Math.min(150, game.elapsed * 3.8);
     if (game.obstacleTimer <= 0) {
-      spawnObstacle();
       const difficulty = Math.min(game.elapsed / game.levelDuration, 1);
-      game.obstacleTimer = 1.45 - difficulty * 0.55 + Math.random() * 0.35;
+      if (game.level === 2) {
+        game.obstacleSpeed = 300 + Math.min(190, game.elapsed * 5.2);
+        spawnLevel2Pattern();
+        game.obstacleTimer = 1.05 - difficulty * 0.32 + Math.random() * 0.28;
+      } else {
+        spawnObstacle();
+        game.obstacleTimer = 1.45 - difficulty * 0.55 + Math.random() * 0.35;
+      }
     }
     updateObstacles(dt);
     if (game.level === 2) {
@@ -589,15 +604,57 @@ function startTutorial() {
 }
 
 function startPlaying(skipTutorial = false) {
-  resetRun();
+  resetRun(game.level);
   game.state = "playing";
   ui.overlay.classList.remove("visible");
   ui.status.textContent = "LEVEL 1 // ACTIVE";
   startLoop();
 }
 
-function resetRun() {
+function startLevel(level) {
+  if (level === 2 && !game.level2Unlocked) return;
+  game.level = level;
+  resetRun(level);
+  if (level === 2) {
+    game.state = "levelintro";
+    game.levelDuration = 50;
+    game.obstacleTimer = 1.25;
+    ui.overlay.classList.add("visible");
+    ui.kicker.textContent = "LEVEL 2 // DUAL LANE SURVIVAL";
+    ui.title.textContent = "DUAL TARGETS";
+    ui.text.textContent = "Watch both lanes. Moving hazards and simultaneous barriers require early lane decisions.";
+    ui.controls.style.display = "none";
+    ui.primary.textContent = "START LEVEL 2";
+    ui.secondary.textContent = "LEVEL SELECTION";
+  } else {
+    game.levelDuration = 42;
+    startTutorial();
+  }
+  startLoop();
+}
+
+function showLevelSelection() {
+  game.state = "levelselection";
+  game.level = 1;
   obstacles.length = 0;
+  hazards.length = 0;
+  ui.overlay.classList.add("visible");
+  ui.kicker.textContent = "LEVEL SELECTION";
+  ui.title.textContent = "CHOOSE A TUNNEL";
+  ui.text.textContent = game.level2Unlocked
+    ? "Level 1 available // Level 2 unlocked."
+    : "Level 1 available // Complete it to unlock Level 2.";
+  ui.controls.style.display = "flex";
+  ui.primary.textContent = "PLAY LEVEL 1";
+  ui.secondary.textContent = game.level2Unlocked ? "PLAY LEVEL 2" : "LEVEL 2 // LOCKED";
+  ui.secondary.style.display = "block";
+  ui.status.textContent = "LEVEL SELECTION";
+}
+
+function resetRun(level = game.level) {
+  obstacles.length = 0;
+  hazards.length = 0;
+  particles.length = 0;
   game.score = 0;
   game.elapsed = 0;
   game.obstacleTimer = 1.7;
@@ -615,8 +672,16 @@ window.addEventListener("resize", resizeCanvas);
 ui.primary.addEventListener("click", () => {
   if (game.state === "menu") {
     startTutorial();
+  } else if (game.state === "levelselection") {
+    startLevel(1);
+  } else if (game.level === 2 && game.state === "levelintro") {
+    game.state = "playing";
+    ui.overlay.classList.remove("visible");
+    ui.status.textContent = "LEVEL 2 // ACTIVE";
+  } else if (game.state === "levelcompleted") {
+    startLevel(game.level);
   } else if (game.state === "gameover") {
-    startPlaying(true);
+    startLevel(game.level);
   } else if (game.state === "tutorial" && game.tutorialStep === 0) {
     ui.overlay.classList.remove("visible");
   } else if (game.state === "tutorial" && game.tutorialPassed) {
@@ -626,12 +691,14 @@ ui.primary.addEventListener("click", () => {
   }
 });
 ui.secondary.addEventListener("click", () => {
-  if (game.state === "tutorial") {
+  if (game.state === "levelselection") {
+    if (game.level2Unlocked) startLevel(2);
+  } else if (game.state === "tutorial") {
     startTutorial();
   } else if (game.state === "levelcompleted") {
-    return;
+    showLevelSelection();
   } else if (game.state === "gameover") {
-    startTutorial();
+    showLevelSelection();
   } else {
     startPlaying(true);
   }

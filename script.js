@@ -442,9 +442,11 @@ function checkHazardCollisions() {
 function switchLane(lane) {
   if (lane < 0 || lane > 1) return;
   if (player.lane === lane) return;
+  if (game.switchCooldown > 0) return;
   player.lane = lane;
   player.targetY = laneCenters()[lane] - player.height / 2;
   player.pulse = 1;
+  game.switchCooldown = 0.06;
   if (game.state === "tutorial" && game.tutorialStep === 0) {
     game.tutorialStep = 1;
     obstacles.length = 0;
@@ -469,6 +471,7 @@ function updatePlayer(dt) {
   if (Math.abs(difference) < 0.5) player.y = player.targetY;
   player.runPhase += dt * 11;
   player.pulse = Math.max(0, player.pulse - dt * 2.8);
+  game.switchCooldown = Math.max(0, game.switchCooldown - dt);
 }
 
 function gameLoop(timestamp) {

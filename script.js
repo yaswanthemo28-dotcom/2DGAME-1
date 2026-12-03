@@ -13,7 +13,10 @@ const ui = {
   secondary: document.getElementById("secondaryButton"),
   score: document.getElementById("score"),
   highScore: document.getElementById("highScore"),
-  status: document.getElementById("statusText")
+  status: document.getElementById("statusText"),
+  levelLabel: document.getElementById("levelLabel"),
+  progress: document.getElementById("progress"),
+  mute: document.getElementById("muteButton")
 };
 
 const game = {
@@ -71,6 +74,12 @@ function formatScore(value) {
 function updateHud() {
   ui.score.textContent = formatScore(game.score);
   ui.highScore.textContent = formatScore(game.highScore);
+  const duration = game.level === 2 ? 50 : 42;
+  const progress = game.state === "playing" ? Math.min(100, Math.floor(game.elapsed / duration * 100)) : 0;
+  ui.progress.textContent = `${progress}%`;
+  ui.levelLabel.textContent = game.level === 2
+    ? "TUNNEL OPS // LEVEL 2"
+    : "TUNNEL OPS // LEVEL 1";
 }
 
 function resizeCanvas() {
@@ -669,6 +678,10 @@ function resetRun(level = game.level) {
 }
 
 window.addEventListener("resize", resizeCanvas);
+ui.mute.addEventListener("click", () => {
+  game.muted = !game.muted;
+  ui.mute.textContent = game.muted ? "SOUND OFF" : "SOUND ON";
+});
 ui.primary.addEventListener("click", () => {
   if (game.state === "menu") {
     startTutorial();

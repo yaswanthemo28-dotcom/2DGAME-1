@@ -11,12 +11,13 @@
   <main class="game-shell">
     <header class="game-header">
       <div>
-        <p class="eyebrow">TUNNEL OPS // LEVEL 1</p>
+        <p class="eyebrow" id="levelLabel">TUNNEL OPS // LEVEL 1</p>
         <h1>PARALLEL TUNNEL</h1>
       </div>
       <div class="hud" aria-live="polite">
         <div><span>SCORE</span><strong id="score">00000</strong></div>
         <div><span>BEST</span><strong id="highScore">00000</strong></div>
+        <div><span>PROGRESS</span><strong id="progress">0%</strong></div>
       </div>
     </header>
 
@@ -42,7 +43,7 @@
 
     <footer class="status-bar">
       <span id="statusText">SYSTEM READY</span>
-      <span class="key-help">W / &uarr; UPPER&nbsp;&nbsp;&nbsp; S / &darr; LOWER</span>
+      <span class="key-help">W / &uarr; UPPER&nbsp;&nbsp;&nbsp; S / &darr; LOWER&nbsp;&nbsp;&nbsp;<button id="muteButton" class="mute-button" type="button">SOUND ON</button></span>
     </footer>
   </main>
   <script src="script.js"></script>

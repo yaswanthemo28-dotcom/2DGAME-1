@@ -163,6 +163,18 @@ button.secondary {
   letter-spacing: 0.12em;
 }
 
+.mute-button {
+  display: inline-block;
+  width: auto;
+  min-height: 28px;
+  padding: 4px 8px;
+  border: 1px solid rgba(101, 247, 255, 0.28);
+  background: transparent;
+  color: #9fb2cc;
+  font: 10px Consolas, monospace;
+  letter-spacing: 0.08em;
+}
+
 @media (max-width: 700px) {
   .game-shell { width: 100vw; padding: 0 8px; }
   .game-header { margin: 6px 0; }

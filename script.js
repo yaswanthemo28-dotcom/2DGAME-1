@@ -330,6 +330,16 @@ function updateMovingHazards(dt) {
 function endGame() {
   if (game.state !== "playing") return;
   game.state = "gameover";
+  for (let i = 0; i < 18; i++) {
+    particles.push({
+      x: player.x,
+      y: player.y + player.height / 2,
+      vx: (Math.random() - 0.5) * 260,
+      vy: (Math.random() - 0.5) * 260,
+      life: 0.7,
+      color: i % 2 ? "#ff4fa3" : "#65f7ff"
+    });
+  }
   ui.overlay.classList.add("visible");
   ui.kicker.textContent = "RUN TERMINATED";
   ui.title.textContent = "COLLISION";
@@ -412,6 +422,27 @@ function updateObstacles(dt) {
   for (let i = obstacles.length - 1; i >= 0; i--) {
     if (obstacles[i].x + obstacles[i].width < 0) obstacles.splice(i, 1);
   }
+}
+
+function updateParticles(dt) {
+  for (const particle of particles) {
+    particle.x += particle.vx * dt;
+    particle.y += particle.vy * dt;
+    particle.life -= dt;
+  }
+  for (let i = particles.length - 1; i >= 0; i--) {
+    if (particles[i].life <= 0) particles.splice(i, 1);
+  }
+}
+
+function drawParticles() {
+  ctx.save();
+  for (const particle of particles) {
+    ctx.globalAlpha = Math.max(0, particle.life);
+    ctx.fillStyle = particle.color;
+    ctx.fillRect(particle.x, particle.y, 4, 4);
+  }
+  ctx.restore();
 }
 
 function checkHazardCollisions() {
@@ -514,6 +545,8 @@ function gameLoop(timestamp) {
   drawTunnel(game.tunnelOffset);
   for (const obstacle of obstacles) drawObstacle(obstacle);
   for (const hazard of hazards) drawMovingHazard(hazard);
+  updateParticles(dt);
+  drawParticles();
   updatePlayer(dt);
   drawPlayer();
   requestAnimationFrame(gameLoop);

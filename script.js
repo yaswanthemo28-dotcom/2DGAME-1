@@ -53,7 +53,7 @@ try {
 }
 
 function formatScore(value) {
-  return String(value).padStart(5, "0");
+  return String(Math.floor(value)).padStart(5, "0");
 }
 
 function updateHud() {
@@ -232,6 +232,27 @@ function endGame() {
   ui.status.textContent = "COLLISION // RUN ENDED";
 }
 
+function completeLevel() {
+  if (game.state !== "playing") return;
+  game.state = "levelcompleted";
+  game.score = Math.floor(game.score);
+  if (game.score > game.highScore) game.highScore = game.score;
+  try {
+    localStorage.setItem("parallelTunnelHighScore", String(game.highScore));
+    localStorage.setItem("parallelTunnelLevel1Complete", "true");
+  } catch (_) {}
+  updateHud();
+  ui.overlay.classList.add("visible");
+  ui.kicker.textContent = "LEVEL 1 // COMPLETE";
+  ui.title.textContent = "TUNNEL CLEARED";
+  ui.text.textContent = `Final score: ${formatScore(game.score)} // Level 2 is ready for the next development phase.`;
+  ui.controls.style.display = "none";
+  ui.primary.textContent = "REPLAY LEVEL 1";
+  ui.secondary.textContent = "LEVEL 2 // LOCKED";
+  ui.secondary.style.display = "block";
+  ui.status.textContent = "LEVEL 1 COMPLETE // LEVEL 2 LOCKED";
+}
+
 function completeTutorial() {
   ui.overlay.classList.add("visible");
   ui.kicker.textContent = "TUTORIAL // COMPLETE";
@@ -324,6 +345,12 @@ function gameLoop(timestamp) {
   if (game.state === "playing") {
     game.tunnelOffset += dt * 180;
     game.elapsed += dt;
+    game.score += dt * 10;
+    if (game.score > game.highScore) {
+      game.highScore = Math.floor(game.score);
+      try { localStorage.setItem("parallelTunnelHighScore", String(game.highScore)); } catch (_) {}
+    }
+    updateHud();
     game.obstacleTimer -= dt;
     game.obstacleSpeed = 210 + Math.min(150, game.elapsed * 3.8);
     if (game.obstacleTimer <= 0) {
@@ -332,6 +359,7 @@ function gameLoop(timestamp) {
       game.obstacleTimer = 1.45 - difficulty * 0.55 + Math.random() * 0.35;
     }
     updateObstacles(dt);
+    if (game.elapsed >= game.levelDuration) completeLevel();
   }
   drawTunnel(game.tunnelOffset);
   for (const obstacle of obstacles) drawObstacle(obstacle);
